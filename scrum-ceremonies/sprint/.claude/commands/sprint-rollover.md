@@ -35,21 +35,40 @@ GET /rest/agile/1.0/board/{boardId}/sprint?state=future
 ```
 Pick the future sprint with the earliest `startDate` that has a date set (skip refinement/backlog sprints with no dates).
 
-### 4. Confirm with user
+### 4. Confirm with user — interactive checklist
 
-Show a summary before acting:
+Present all found issues as a numbered checklist (all checked by default) using `AskUserQuestion`. Format:
+
 ```
-I found N ticket(s) to move:
+I found N ticket(s) assigned to you in open sprints. Select which ones to roll over (all checked by default):
 
-- PROJ-123 - "Ticket title" (Status)
-  From: Sprint Name (ended Mar 18)
-  To:   Next Sprint Name (Mar 19 - Apr 2)
+[1] ✅ PROJ-123 — "Ticket title" (Status)
+      From: Sprint Name (ended Mar 18)
+      To:   Next Sprint Name (Mar 19 – Apr 2)
 
-Move all and add a comment? (yes / yes with custom comment / no)
+[2] ✅ PROJ-456 — "Another ticket" (In Progress)
+      From: Sprint Name (ended Mar 18)
+      To:   Next Sprint Name (Mar 19 – Apr 2)
+
+Enter numbers to DESELECT (e.g. "2 3"), or press Enter to keep all checked:
 ```
 
-If user wants a custom comment, ask: "What should the comment say?"
-Default comment: "Still in progress - moved to [next sprint name]."
+After the user responds, show the final selection and confirm it.
+
+#### Comment flow
+
+Once the selection is confirmed, ask:
+
+```
+Would you like to add a comment to the rolled-over tickets?
+  1. No comment
+  2. One comment for all tickets (default: "Still in progress — moved to [next sprint name].")
+  3. Custom comment per ticket
+```
+
+- **Option 1**: skip commenting entirely.
+- **Option 2**: ask "What should the comment say?" (pre-fill default if user presses Enter). Apply the same comment to every selected ticket.
+- **Option 3**: for each selected ticket in turn, ask "Comment for PROJ-123 (Enter to skip):" — allow an empty response to skip that ticket.
 
 ### 5. Move tickets
 
@@ -74,8 +93,9 @@ Expected response: HTTP 201
 
 ```
 Done:
-- PROJ-123 moved to Next Sprint Name
-- Comment added
+- PROJ-123 moved to Next Sprint Name ✓  (comment added)
+- PROJ-456 moved to Next Sprint Name ✓  (no comment)
+- PROJ-789 skipped (unchecked)
 
 View sprint: {JIRA_URL}/jira/software/projects/{projectKey}/boards/{boardId}
 ```
